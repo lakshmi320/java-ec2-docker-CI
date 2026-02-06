@@ -1,0 +1,36 @@
+name: Deploy Java App to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: SSH into EC2 and deploy
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_KEY }}
+          script: |
+            cd /home/ec2-user
+
+            if [ ! -d "java-ec2-docker-CI" ]; then
+              git clone https://github.com/lakshmi320/java-ec2-docker-CI.git
+            fi
+
+            cd java-ec2-docker-CI
+            git pull origin main
+
+            docker stop javaapp || true
+            docker rm javaapp || true
+
+            docker build -t javaapp .
+            docker run -d -p 80:8080 --name javaapp javaapp
